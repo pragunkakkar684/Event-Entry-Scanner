@@ -1,0 +1,30 @@
+graph TD
+    subgraph Client_Device ["Client Device (Mobile Scanner)"]
+        Mobile_Browser["Mobile Browser (Chrome/Safari)"]
+        Camera_Module["Camera API (Secure Context Required)"]
+        Mobile_Browser <--> Camera_Module
+    end
+
+    subgraph LAN_Network ["Local Area Network (WiFi / Ethernet)"]
+        Router["Wireless Router (e.g. WiFi: TP_Revels26)"]
+    end
+
+    subgraph Host_Machine ["Host Server Machine (Windows / Linux)"]
+        Firewall{"Windows Firewall / UFW"}
+        Port_3001["Frontend Server (Port 3001)"]
+        Port_8000["Backend API Server (Port 8000)"]
+        Self_Signed_Cert["Self-Signed SSL Certificate (.cert/localhost-cert.pem)"]
+        
+        Port_3001 --- Self_Signed_Cert
+        Port_8000 --- Self_Signed_Cert
+    end
+
+    %% Network Connections
+    Mobile_Browser -->|1. Connect to WiFi| Router
+    Router -->|2. Route HTTPS to Server IP (192.168.1.7)| Firewall
+    
+    Firewall -->|3. Allow Port 3000/3001 Inbound| Port_3001
+    Firewall -->|4. Allow Port 8000 Inbound| Port_8000
+    
+    note_ssl["Note: User must bypass SSL Warning on mobile because the Self-Signed Certificate is not signed by a public CA."]
+    Mobile_Browser -.-> note_ssl

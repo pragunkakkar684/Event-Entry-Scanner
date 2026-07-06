@@ -1,0 +1,65 @@
+graph TD
+    %% User Roles
+    Admin["Admin User (Web Client)"]
+    Scanner["Scanner User (Mobile Camera)"]
+
+    %% Frontend Layer
+    subgraph Frontend ["Next.js Frontend (Port 3001 / HTTPS)"]
+        LoginPage["Login Page"]
+        Dashboard["Admin Dashboard UI"]
+        ScannerPage["Scanner Page (ZXing Camera Scanner)"]
+        LibAuth["Auth Helper (JWT LocalStorage)"]
+        LibApi["Axios HTTP Client"]
+    end
+
+    %% Backend Layer
+    subgraph Backend ["Django Backend (Port 8000 / HTTPS)"]
+        DRF["Django REST Framework (DRF)"]
+        AuthBackend["Custom MongoJWTAuthentication"]
+        Throttle["Rate Limiter (UserRateThrottle / QRVerifyThrottle)"]
+        
+        subgraph Apps ["Django App Modules"]
+            UsersApp["Users App (Login, Create User)"]
+            EventsApp["Events App (Manage Events)"]
+            AttendeesApp["Attendees App (Import/Create Attendees)"]
+            ScanningApp["Scanning App (QR Decrypt, Verify QR)"]
+            LogsApp["Logs App (Audit Logging)"]
+        end
+
+        Crypto["PyCryptodome (AES-256-CBC Decryption)"]
+        MongoEngine["MongoEngine ODM"]
+    end
+
+    %% Database Layer
+    subgraph Database ["MongoDB Database"]
+        UserCol[("users collection")]
+        EventCol[("events collection")]
+        AttendeeCol[("attendees collection")]
+        ScanCol[("scan_records collection")]
+        LogCol[("audit_logs collection")]
+    end
+
+    %% Interactions
+    Admin --> LoginPage
+    Admin --> Dashboard
+    Scanner --> ScannerPage
+    
+    LoginPage --> LibAuth
+    Dashboard --> LibApi
+    ScannerPage --> LibApi
+    
+    LibApi -->|HTTPS Request + JWT| DRF
+    
+    DRF --> AuthBackend
+    DRF --> Throttle
+    DRF --> Apps
+    
+    ScanningApp --> Crypto
+    
+    Apps --> MongoEngine
+    
+    MongoEngine --> UserCol
+    MongoEngine --> EventCol
+    MongoEngine --> AttendeeCol
+    MongoEngine --> ScanCol
+    MongoEngine --> LogCol

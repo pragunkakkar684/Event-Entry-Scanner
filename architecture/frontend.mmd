@@ -1,0 +1,61 @@
+graph TD
+    subgraph Nextjs_App ["Next.js App Router Structure"]
+        RootLayout["Root Layout (globals.css, HTML frame)"]
+        
+        subgraph Public_Pages ["Public Views"]
+            LoginPage["/login (LoginPage client component)"]
+        end
+
+        subgraph Protected_Dashboard ["/dashboard (DashboardLayout Check Auth)"]
+            DashboardHome["/dashboard (Main Stats & Core Ops Router)"]
+            
+            subgraph Admin_Views ["Admin Only Pages"]
+                EventsPage["/dashboard/events (Create/Delete/List Events)"]
+                AttendeesPage["/dashboard/attendees (Excel upload & Attendee view)"]
+                AttendancePage["/dashboard/attendance (Attendance Logs)"]
+                CreateUserPage["/dashboard/users/create (Create Scanner/Admin)"]
+                QuickAddAttendeePage["/dashboard/users/attendee (Manual add)"]
+                ScanLogsPage["/dashboard/logs/scans (Scan attempts search)"]
+                MgmtLogsPage["/dashboard/logs/management (Admin logs)"]
+            end
+
+            subgraph Scanner_Views ["Scanner Role Page (Full screen)"]
+                ScannerPage["/dashboard/scanner (Zxing Video Scan Screen)"]
+            end
+        end
+    end
+
+    subgraph Core_Libraries ["Frontend Modules"]
+        Axios_Client["api.ts (Axios Base client + JWT Interceptor)"]
+        Auth_Lib["auth.ts (localStorage: saveAuth, clearAuth, getRole)"]
+        Zxing["@zxing/browser (BrowserQRCodeReader)"]
+        Shadcn_UI["shadcn/ui Components (Button, Input, Card, Table)"]
+    end
+
+    %% Routing logic
+    LoginPage --> Auth_Lib
+    DashboardHome --> Auth_Lib
+    ScannerPage --> Zxing
+    
+    %% API clients connection
+    DashboardHome --> Axios_Client
+    EventsPage --> Axios_Client
+    AttendeesPage --> Axios_Client
+    AttendancePage --> Axios_Client
+    CreateUserPage --> Axios_Client
+    QuickAddAttendeePage --> Axios_Client
+    ScanLogsPage --> Axios_Client
+    MgmtLogsPage --> Axios_Client
+    ScannerPage --> Axios_Client
+    
+    %% Styling and components usage
+    LoginPage --> Shadcn_UI
+    DashboardHome --> Shadcn_UI
+    ScannerPage --> Shadcn_UI
+    EventsPage --> Shadcn_UI
+    AttendeesPage --> Shadcn_UI
+    AttendancePage --> Shadcn_UI
+    CreateUserPage --> Shadcn_UI
+    QuickAddAttendeePage --> Shadcn_UI
+    ScanLogsPage --> Shadcn_UI
+    MgmtLogsPage --> Shadcn_UI

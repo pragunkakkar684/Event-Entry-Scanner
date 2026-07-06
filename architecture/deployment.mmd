@@ -1,0 +1,45 @@
+graph TD
+    subgraph Deployment_Modes ["Deployment Architecture Configurations"]
+        
+        subgraph Development_Mode ["Local Development (start.sh)"]
+            Dev_Browser["Local/Mobile Browser (Client)"]
+            
+            subgraph Dev_Servers ["Dev Run-time (HTTP/HTTPS mix)"]
+                Dev_Next["node server.js (Next.js Dev Server - Port 3001)"]
+                Dev_Django["python server.py (ThreadingWSGIServer - Port 8000)"]
+            end
+            
+            Local_Mongo[("Local MongoDB (qr_scanner_dev)")]
+            
+            Dev_Browser -->|HTTPS :3001| Dev_Next
+            Dev_Browser -->|HTTPS :8000| Dev_Django
+            Dev_Django --> Local_Mongo
+        end
+
+        subgraph Production_Mode ["Staging / Production (start-production.sh)"]
+            Prod_Browser["Client Devices (Multiple mobile scanners on LAN/WAN)"]
+            
+            subgraph Prod_Servers ["Production Stack"]
+                Prod_Next["node server.js (Next.js Production Build - Port 3001)"]
+                
+                subgraph WSGI_Gunicorn ["Gunicorn WSGI Layer (Port 8000)"]
+                    G_Master["Gunicorn Master Process"]
+                    G_Worker1["Worker 1 (4 Threads)"]
+                    G_Worker2["Worker 2 (4 Threads)"]
+                    G_Worker3["Worker 3 (4 Threads)"]
+                    G_Worker4["Worker 4 (4 Threads)"]
+                end
+            end
+            
+            Prod_Mongo[("MongoDB Server (qr_scanner_prod / connection pool: 50)")]
+            
+            Prod_Browser -->|HTTPS :3001| Prod_Next
+            Prod_Browser -->|HTTPS :8000| G_Master
+            G_Master --> G_Worker1
+            G_Master --> G_Worker2
+            G_Master --> G_Worker3
+            G_Master --> G_Worker4
+            G_Worker1 & G_Worker2 & G_Worker3 & G_Worker4 -->|MongoEngine pool connection| Prod_Mongo
+        end
+
+    end

@@ -1,0 +1,44 @@
+graph TD
+    subgraph Client ["Client Side (Next.js)"]
+        CredentialsForm["Submit Username & Password"]
+        LocalStorageSave["saveAuth(token, role) to localStorage"]
+        AxiosInterceptor["Axios Request Interceptor (attach Bearer token)"]
+    end
+
+    subgraph Authentication_API ["Authentication Endpoints"]
+        LoginEndpoint["POST /api/auth/login/"]
+        CreateUserEndpoint["POST /api/auth/admin/create-user/"]
+    end
+
+    subgraph Verification_Pipeline ["DRF Request Authentication Pipeline"]
+        HeaderCheck{"Header contains Authorization?"}
+        BearerCheck{"Prefix is 'Bearer'?"}
+        JWTDecode{"jwt.decode(token, JWT_SECRET_KEY)"}
+        LookupUser{"User.objects(id=user_id) found & is_enabled?"}
+        AssignUser["Assign request.user = User"]
+        FailAuth["Raise AuthenticationFailed (401)"]
+    end
+
+    subgraph DB_Store ["MongoDB Store"]
+        QueryUser["Query users collection"]
+    end
+
+    %% Login Workflow
+    CredentialsForm --> LoginEndpoint
+    LoginEndpoint -->|Success| LocalStorageSave
+    LocalStorageSave --> AxiosInterceptor
+    
+    %% Authentication Pipeline Workflow
+    AxiosInterceptor -->|Request + Header| HeaderCheck
+    HeaderCheck -->|Yes| BearerCheck
+    HeaderCheck -->|No| FailAuth
+    
+    BearerCheck -->|Yes| JWTDecode
+    BearerCheck -->|No| FailAuth
+    
+    JWTDecode -->|Signature Valid| LookupUser
+    JWTDecode -->|Expired / Invalid| FailAuth
+    
+    LookupUser -->|Found & Active| QueryUser
+    QueryUser -->|Yes| AssignUser
+    LookupUser -->|No / Disabled| FailAuth

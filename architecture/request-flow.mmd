@@ -1,0 +1,45 @@
+sequenceDiagram
+    autonumber
+    actor Scanner as Mobile Scanner (Browser)
+    participant N_Proxy as Router/LAN Network
+    participant FE as Node server.js (Next.js)
+    participant BE as Gunicorn / Django (Port 8000)
+    participant DB as MongoDB Database
+
+    Scanner->>N_Proxy: 1. Scan QR -> Send HTTPS request (POST /api/scanning/verify/)
+    note over Scanner, BE: Payload contains AES ciphertext and Bearer JWT in headers.
+    N_Proxy->>BE: 2. Forward request to backend
+    BE->>BE: 3. Verify JWT (MongoJWTAuthentication)
+    alt Token Invalid/Expired
+        BE-->>Scanner: Return 401 Unauthorized
+    end
+    BE->>BE: 4. Apply Rate Limits (QRVerifyThrottle: 1000/min)
+    alt Rate Limit Exceeded
+        BE-->>Scanner: Return 429 Too Many Requests
+    end
+    BE->>BE: 5. Decrypt QR ciphertext (AES-256-CBC with QR_SECRET_KEY)
+    alt Decryption Fails (Ciphertext modified)
+        BE->>DB: Log SCAN_FAIL (reason: Invalid QR)
+        BE-->>Scanner: Return 400 Bad Request ("Invalid QR")
+    end
+    BE->>DB: 6. Query Attendee by delegate_id
+    DB-->>BE: Return Attendee document
+    alt Attendee Not Found
+        BE->>DB: Log SCAN_FAIL (reason: Attendee not found)
+        BE-->>Scanner: Return 400 Bad Request ("Attendee not found")
+    end
+    BE->>BE: 7. Check if Event is active
+    alt Event Inactive
+        BE->>DB: Log SCAN_FAIL (reason: Event inactive)
+        BE-->>Scanner: Return 400 Bad Request ("Event inactive")
+    end
+    BE->>DB: 8. Save ScanRecord with unique qr_fingerprint
+    alt ScanRecord Already Exists (Race condition / Duplicate scan)
+        DB-->>BE: Database duplicate key error (NotUniqueError)
+        BE->>DB: Log SCAN_FAIL (reason: QR already scanned)
+        BE-->>Scanner: Return 400 Bad Request ("QR already scanned")
+    end
+    DB-->>BE: 9. ScanRecord saved successfully (atomic write)
+    BE->>DB: 10. Log SCAN_SUCCESS
+    BE-->>Scanner: 11. Return 200 OK ("QR verified" + attendee details)
+    note over Scanner: Web client vibrates (300ms) and displays Success overlay.

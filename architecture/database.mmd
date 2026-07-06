@@ -1,0 +1,56 @@
+erDiagram
+    USER {
+        ObjectId id PK
+        string username "unique, index"
+        string password "hashed"
+        string role "ADMIN / SCANNER"
+        boolean is_enabled
+    }
+
+    EVENT {
+        ObjectId id PK
+        string name "unique, index"
+        string description
+        datetime start_time
+        datetime end_time
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    ATTENDEE {
+        ObjectId id PK
+        ObjectId event FK "ReferenceField"
+        string event_name "frozen snapshot, index"
+        string delegate_id "index"
+        string name
+        string mobile
+        int tickets_purchased
+        datetime created_at
+    }
+
+    SCAN_RECORD {
+        ObjectId id PK
+        ObjectId attendee FK "ReferenceField"
+        ObjectId event FK "ReferenceField"
+        string delegate_id "index"
+        string attendee_name
+        string attendee_mobile
+        string event_name "index"
+        string qr_fingerprint "unique"
+        int tickets_used
+        datetime scanned_at "index"
+    }
+
+    AUDIT_LOG {
+        ObjectId id PK
+        string action "SCAN_SUCCESS / SCAN_FAIL / USER_CREATED / ATTENDEE_CREATED / ATTENDEE_BULK_UPLOAD, index"
+        string performed_by_username "index"
+        string performed_by_role "ADMIN / SCANNER"
+        dict metadata "frozen context"
+        datetime created_at "index"
+    }
+
+    EVENT ||--o{ ATTENDEE : "contains (referenced)"
+    ATTENDEE ||--o{ SCAN_RECORD : "belongs to (referenced)"
+    EVENT ||--o{ SCAN_RECORD : "scanned for (referenced)"

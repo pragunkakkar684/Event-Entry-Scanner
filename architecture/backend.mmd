@@ -1,0 +1,68 @@
+graph TD
+    subgraph Django_WSGI_Server ["Django Server Interface"]
+        server_py["server.py (Dev Threaded HTTPS Server)"]
+        wsgi_py["wsgi.py (WSGI Entrypoint)"]
+        gunicorn["Gunicorn (Prod WSGI Server: 4w x 4t)"]
+    end
+
+    subgraph DRF_Layer ["Django REST Framework (DRF) Layer"]
+        Routing["URL Dispatcher (urls.py)"]
+        Auth["MongoJWTAuthentication"]
+        Permissions["Permissions (IsAdmin, IsScannerOrAdmin)"]
+        Throttling["Throttling (Anon, User, QRVerifyThrottle)"]
+        Views["API Views (LoginView, ExcelUploadView, VerifyQRView, etc.)"]
+    end
+
+    subgraph Business_Apps ["Django Applications"]
+        users_app["users (Auth, Set/Check Passwords)"]
+        events_app["events (Event Lifecycle)"]
+        attendees_app["attendees (Excel Parsing & CRUD)"]
+        scanning_app["scanning (CryptoJS Decryption & Scan verification)"]
+        logs_app["logs (Audit Trail persistence)"]
+    end
+
+    subgraph Helper_Libs ["External Helper Libraries"]
+        PyJWT["PyJWT (HS256 Token Sign/Verify)"]
+        PyCryptodome["PyCryptodome (AES-256-CBC unpadding & decryption)"]
+        openpyxl["openpyxl (Excel Sheet normalized parser)"]
+    end
+
+    subgraph ODM_Layer ["MongoEngine ODM Layer"]
+        MongoEngine_connect["MongoEngine connect()"]
+        User_Doc["User Document"]
+        Event_Doc["Event Document"]
+        Attendee_Doc["Attendee Document"]
+        Scan_Doc["ScanRecord Document"]
+        Audit_Doc["AuditLog Document"]
+    end
+
+    %% Web requests routing
+    server_py --> Routing
+    wsgi_py --> Routing
+    gunicorn --> Routing
+
+    %% DRF Pipeline Flow
+    Routing --> Auth
+    Auth --> Permissions
+    Permissions --> Throttling
+    Throttling --> Views
+
+    %% Views to Apps & Helpers
+    Views --> Business_Apps
+    users_app --> PyJWT
+    scanning_app --> PyCryptodome
+    attendees_app --> openpyxl
+
+    %% Apps to Document Models
+    users_app --> User_Doc
+    events_app --> Event_Doc
+    attendees_app --> Attendee_Doc
+    scanning_app --> Scan_Doc
+    logs_app --> Audit_Doc
+
+    %% Document Models to Connection
+    User_Doc --> MongoEngine_connect
+    Event_Doc --> MongoEngine_connect
+    Attendee_Doc --> MongoEngine_connect
+    Scan_Doc --> MongoEngine_connect
+    Audit_Doc --> MongoEngine_connect
